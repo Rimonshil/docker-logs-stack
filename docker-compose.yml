@@ -1,0 +1,43 @@
+services:
+  loki:
+    image: grafana/loki:2.9.8
+    container_name: logs-loki
+    command: -config.file=/etc/loki/local-config.yaml
+    restart: unless-stopped
+    volumes:
+      - loki-data:/loki
+
+  fluent-bit:
+    image: cr.fluentbit.io/fluent/fluent-bit:3.0
+    container_name: logs-fluent-bit
+    restart: unless-stopped
+    depends_on:
+      - loki
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - ./fluent-bit/container_name.lua:/fluent-bit/etc/container_name.lua:ro
+      - ./fluent-bit/container_map.txt:/fluent-bit/etc/container_map.txt:ro
+      - fluentbit-state:/fluent-bit/state
+
+  grafana:
+    image: grafana/grafana:11.1.4
+    container_name: logs-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=Mb2Grafana@2026
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - loki
+
+volumes:
+  loki-data:
+  grafana-data:
+  fluentbit-state:

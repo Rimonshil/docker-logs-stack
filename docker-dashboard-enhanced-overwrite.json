@@ -1,0 +1,143 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "docker-logs-enhanced",
+    "title": "Docker Container Logs - Enhanced",
+    "tags": [
+      "docker",
+      "logs",
+      "loki",
+      "monitoring"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 1,
+    "refresh": "5s",
+    "time": {
+      "from": "now-5m",
+      "to": "now"
+    },
+    "templating": {
+      "list": [
+        {
+          "name": "container",
+          "type": "query",
+          "label": "Container",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "query": "label_values({job=\"docker\", container!~\"^[0-9a-f]{12}$|^[0-9a-f]{64}$\"}, container)",
+          "includeAll": true,
+          "allValue": ".*",
+          "multi": false,
+          "refresh": 2,
+          "sort": 1,
+          "current": {
+            "selected": true,
+            "text": "All",
+            "value": ".*"
+          }
+        },
+        {
+          "name": "host",
+          "type": "query",
+          "label": "Host",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "query": "label_values({job=\"docker\"}, host)",
+          "includeAll": true,
+          "allValue": ".*",
+          "multi": false,
+          "refresh": 2,
+          "sort": 1,
+          "current": {
+            "selected": true,
+            "text": "All",
+            "value": ".*"
+          }
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "stat",
+        "title": "Total Logs (Last 1h)",
+        "datasource": {
+          "type": "loki",
+          "uid": "P8E80F9AEF21F6940"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum(count_over_time({job=\"docker\",host=~\"$host\",container=~\"$container\"}[1h]))"
+          }
+        ],
+        "gridPos": {
+          "h": 4,
+          "w": 24,
+          "x": 0,
+          "y": 0
+        },
+        "options": {
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ]
+          },
+          "orientation": "auto",
+          "textMode": "auto",
+          "colorMode": "background",
+          "graphMode": "area",
+          "justifyMode": "center"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "color": {
+              "mode": "palette-classic"
+            }
+          },
+          "overrides": []
+        }
+      },
+      {
+        "id": 8,
+        "type": "logs",
+        "title": "📋 All Container Logs",
+        "datasource": {
+          "type": "loki",
+          "uid": "P8E80F9AEF21F6940"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "{job=\"docker\",host=~\"$host\",container=~\"$container\"} | json | line_format \"{{if .log}}{{.log}}{{else}}{{__line__}}{{end}}\"",
+            "queryType": "range"
+          }
+        ],
+        "gridPos": {
+          "h": 12,
+          "w": 24,
+          "x": 0,
+          "y": 4
+        },
+        "options": {
+          "showTime": true,
+          "showLabels": true,
+          "showCommonLabels": false,
+          "wrapLogMessage": true,
+          "prettifyLogMessage": true,
+          "dedupStrategy": "none",
+          "enableLogDetails": true,
+          "sortOrder": "Descending",
+          "maxLines": 1000
+        }
+      }
+    ]
+  },
+  "overwrite": true
+}
